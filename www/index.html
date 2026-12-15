@@ -100,11 +100,11 @@ ul{margin:4px 0 0;padding-left:20px}
 <!-- PAGE 4: SETTINGS -->
 <section class="screen" id="s-settings">
   <div class="card">
-    <label for="key">Gemini API key</label>
+    <label for="key">OpenAI API key</label>
     <input id="key" type="password" placeholder="Paste your key" autocomplete="off">
-    <div class="f"><label for="model">Model</label><input id="model" placeholder="gemini-flash-latest"></div>
+    <div class="f"><label for="model">Model</label><input id="model" placeholder="gpt-5.4-mini"></div>
     <button class="primary" id="saveSet">Save</button>
-    <div class="muted f" id="setMsg">The key is stored only on this device and is sent only to Google's Gemini API. Get a free key at aistudio.google.com/apikey.</div>
+    <div class="muted f" id="setMsg">Your key is stored on this device. Your key and profile details are sent to OpenAI to generate plans. Get an API key at platform.openai.com/api-keys. API usage is billed separately from ChatGPT subscriptions.</div>
   </div>
 </section>
 
@@ -117,7 +117,7 @@ ul{margin:4px 0 0;padding-left:20px}
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-var KEY_H="fitplan.history.v1",KEY_S="fitplan.settings.v1";
+var KEY_H="fitplan.history.v1",KEY_S="fitplan.openai.settings.v1",DEFAULT_MODEL="gpt-5.4-mini";
 var current=null,tab="workout",fromHistory=false;
 
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -143,9 +143,9 @@ document.querySelectorAll("nav button").forEach(function(b){b.onclick=function()
 $("backBtn").onclick=function(){show(fromHistory?"history":"form")};
 
 /* ---------- settings ---------- */
-function loadSettings(){var s=load(KEY_S,{});$("key").value=s.key||"";$("model").value=s.model||"gemini-flash-latest"}
+function loadSettings(){var s=load(KEY_S,{});$("key").value=s.key||"";$("model").value=s.model||DEFAULT_MODEL}
 $("saveSet").onclick=function(){
-  save(KEY_S,{key:$("key").value.trim(),model:$("model").value.trim()||"gemini-flash-latest"});
+  save(KEY_S,{key:$("key").value.trim(),model:$("model").value.trim()||DEFAULT_MODEL});
   $("setMsg").textContent="Saved ✓";
 };
 
@@ -185,7 +185,7 @@ async function generate(){
   $("err").textContent="";
   var v=validate();if(v){$("err").textContent=v;return}
   var set=load(KEY_S,{});
-  if(!set.key){$("err").textContent="Add your API key in Settings first.";return}
+  if(!set.key){$("err").textContent="Add your OpenAI API key in Settings first.";return}
   var h=num("height"),w=num("weight"),bmi=+(w/Math.pow(h/100,2)).toFixed(1);
   var profile={age:num("age"),gender:$("gender").value,height_cm:h,weight_kg:w,bmi:bmi,goal:$("goal").value,
     experience:$("level").value,location:$("location").value.trim(),food_preference:$("diet").value,
@@ -195,15 +195,17 @@ async function generate(){
   var btn=$("go");btn.disabled=true;btn.textContent="Creating your plan… up to a minute";
   var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort()},150000);
   try{
-    var model=set.model||"gemini-flash-latest";
-    var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",signal:ctl.signal,
-      headers:{"content-type":"application/json","x-goog-api-key":set.key},
-      body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:16000,temperature:0.7}})});
+    var model=set.model||DEFAULT_MODEL;
+    var r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",signal:ctl.signal,
+      headers:{"content-type":"application/json","Authorization":"Bearer "+set.key},
+      body:JSON.stringify({model:model,messages:[{role:"user",content:prompt}],response_format:{type:"json_object"},max_completion_tokens:16000})});
     var d=await r.json();
     if(!r.ok)throw new Error((d&&d.error&&d.error.message)||("Request failed ("+r.status+")"));
-    var cand=(d.candidates||[])[0];
-    if(!cand||!cand.content)throw new Error("The AI returned no plan"+(d.promptFeedback&&d.promptFeedback.blockReason?" ("+d.promptFeedback.blockReason+")":"")+". Please try again.");
-    var text=(cand.content.parts||[]).map(function(c){return c.text||""}).join("");
+    var choice=(d.choices||[])[0],message=choice&&choice.message;
+    if(message&&message.refusal)throw new Error(message.refusal);
+    if(choice&&choice.finish_reason==="length")throw new Error("The AI reply was cut short. Please try again.");
+    if(!message||typeof message.content!=="string"||!message.content.trim())throw new Error("The AI returned no plan. Please try again.");
+    var text=message.content;
     var plan=parseJSON(text);
     var rec={id:String(Date.now()),nick:$("nick").value.trim(),created:Date.now(),profile:profile,plan:plan};
     var hist=load(KEY_H,[]);hist.unshift(rec);
