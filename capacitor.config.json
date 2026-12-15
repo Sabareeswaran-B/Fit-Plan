@@ -1,0 +1,8 @@
+{
+  "appId": "com.fitplan.ai",
+  "appName": "FitPlan AI",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

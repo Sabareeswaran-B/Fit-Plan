@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FitPlan AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--text:#1d2b24;--muted:#66756d;--accent:#1f8a5b;--accent-t:#fff;--line:#dfe5e0;--warn:#fff4e0;--warn-t:#7a4b00;--danger:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#121a16;--card:#1a251f;--text:#e8efea;--muted:#9aaba1;--accent:#3fc088;--accent-t:#06231a;--line:#2b3a32;--warn:#3a2c10;--warn-t:#f3cf8a;--danger:#ff7b6b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{padding:14px 16px 6px;display:flex;align-items:center;gap:10px}
+header h1{font-size:1.25rem;margin:0;flex:1}
+.back{background:none;border:0;color:var(--accent);font-size:1rem;font-weight:700;padding:6px 0;width:auto;margin:0}
+.screen{display:none;flex:1;overflow-y:auto;padding:8px 16px 24px}
+.screen.on{display:block}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:var(--muted);padding:10px 4px;font:inherit;font-size:.78rem;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;border-radius:0;width:auto}
+nav button span{font-size:1.3rem}
+nav button.on{color:var(--accent);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:.82rem;font-weight:600;margin-bottom:4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit}
+textarea{min-height:80px;resize:vertical}
+.f{margin-top:12px}
+button.primary,button.sec{border:0;border-radius:11px;padding:13px;font:inherit;font-weight:700;width:100%;margin-top:14px}
+button.primary{background:var(--accent);color:var(--accent-t)}
+button.sec{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.6}
+.err{color:var(--danger);font-size:.9rem;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center}
+.stat b{display:block;color:var(--accent);font-size:1.02rem}
+.stat span{font-size:.7rem;color:var(--muted)}
+h2{font-size:1.1rem;margin:0 0 8px}
+h3{font-size:.98rem;margin:14px 0 2px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;margin:0;padding:9px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:600}
+.tabs button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.row{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.time{min-width:78px;font-weight:700;color:var(--accent);font-size:.9rem}
+.muted{color:var(--muted);font-size:.85rem}
+.warn{background:var(--warn);color:var(--warn-t);border-radius:10px;padding:12px;font-size:.82rem}
+ul{margin:4px 0 0;padding-left:20px}
+.hitem{display:flex;gap:10px;align-items:center}
+.hitem .main{flex:1;min-width:0}
+.hitem .del{background:none;border:0;color:var(--danger);font-size:1.2rem;padding:8px;margin:0;width:auto}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.badge{display:inline-block;background:var(--accent);color:var(--accent-t);border-radius:99px;padding:1px 10px;font-size:.75rem;font-weight:700}
+</style>
+</head>
+<body>
+<header><button class="back" id="backBtn" style="display:none">‹ Back</button><h1 id="title">New plan</h1></header>
+
+<!-- PAGE 1: FORM -->
+<section class="screen on" id="s-form">
+  <div class="card">
+    <label for="nick">Nickname</label>
+    <input id="nick" list="nicks" maxlength="24" placeholder="e.g. Arun" autocomplete="off">
+    <datalist id="nicks"></datalist>
+    <div class="grid f">
+      <div><label for="age">Age</label><input id="age" type="number" inputmode="numeric" placeholder="28"></div>
+      <div><label for="gender">Gender</label><select id="gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+      <div><label for="height">Height (cm)</label><input id="height" type="number" inputmode="decimal" placeholder="170"></div>
+      <div><label for="weight">Weight (kg)</label><input id="weight" type="number" inputmode="decimal" placeholder="70"></div>
+      <div><label for="goal">Goal</label><select id="goal"><option>Weight loss</option><option>Weight gain</option><option>Muscle growth</option><option>Fat loss</option></select></div>
+      <div><label for="level">Experience</label><select id="level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+    </div>
+    <div class="grid f">
+      <div><label for="location">Location</label><input id="location" placeholder="City, State"></div>
+      <div><label for="diet">Food type</label><select id="diet"><option>No preference</option><option>Vegetarian</option><option>Non-vegetarian</option><option>Eggetarian</option><option>Vegan</option></select></div>
+    </div>
+    <div class="f"><label for="med">Medical condition (if any)</label><input id="med" placeholder="e.g. diabetes, knee pain"></div>
+    <div class="f"><label for="remarks">Remarks</label><textarea id="remarks" placeholder="Allergies, home/gym, schedule, budget…"></textarea></div>
+    <button class="primary" id="go">Generate my plan</button>
+    <div class="err" id="err"></div>
+  </div>
+</section>
+
+<!-- PAGE 2: RESULT -->
+<section class="screen" id="s-result">
+  <div class="card">
+    <div id="rmeta" class="muted"></div>
+    <div class="stats" id="stats"></div>
+    <p id="summary" style="margin:6px 0 0"></p>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="card" id="pane"></div>
+  <div class="warn">AI-generated general guidance, not medical advice. If you have a medical condition, are pregnant or on medication, check with your doctor or a registered dietitian first. Stop and seek help if you feel pain, dizziness or chest discomfort.</div>
+</section>
+
+<!-- PAGE 3: HISTORY -->
+<section class="screen" id="s-history">
+  <div id="hfilterWrap" class="f" style="margin:0 0 12px"><select id="hfilter"></select></div>
+  <div id="hlist"></div>
+</section>
+
+<!-- PAGE 4: SETTINGS -->
+<section class="screen" id="s-settings">
+  <div class="card">
+    <label for="key">Gemini API key</label>
+    <input id="key" type="password" placeholder="Paste your key" autocomplete="off">
+    <div class="f"><label for="model">Model</label><input id="model" placeholder="gemini-flash-latest"></div>
+    <button class="primary" id="saveSet">Save</button>
+    <div class="muted f" id="setMsg">The key is stored only on this device and is sent only to Google's Gemini API. Get a free key at aistudio.google.com/apikey.</div>
+  </div>
+</section>
+
+<nav>
+  <button data-go="form" class="on"><span>＋</span>New plan</button>
+  <button data-go="history"><span>🕘</span>History</button>
+  <button data-go="settings"><span>⚙️</span>Settings</button>
+</nav>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var KEY_H="fitplan.history.v1",KEY_S="fitplan.settings.v1";
+var current=null,tab="workout",fromHistory=false;
+
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+function num(i){return parseFloat($(i).value)}
+function fmtDate(ts){return new Date(ts).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}
+
+/* ---------- navigation ---------- */
+var titles={form:"New plan",result:"Your plan",history:"History",settings:"Settings"};
+function show(name){
+  ["form","result","history","settings"].forEach(function(n){$("s-"+n).classList.toggle("on",n===name)});
+  $("title").textContent=titles[name];
+  $("backBtn").style.display=name==="result"?"block":"none";
+  document.querySelectorAll("nav button").forEach(function(b){
+    var g=b.getAttribute("data-go");b.classList.toggle("on",g===name||(name==="result"&&g===(fromHistory?"history":"form")))});
+  if(name==="history")renderHistory();
+  if(name==="form")refreshNicks();
+  if(name==="settings")loadSettings();
+  $("s-"+name).scrollTop=0;
+}
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){show(b.getAttribute("data-go"))}});
+$("backBtn").onclick=function(){show(fromHistory?"history":"form")};
+
+/* ---------- settings ---------- */
+function loadSettings(){var s=load(KEY_S,{});$("key").value=s.key||"";$("model").value=s.model||"gemini-flash-latest"}
+$("saveSet").onclick=function(){
+  save(KEY_S,{key:$("key").value.trim(),model:$("model").value.trim()||"gemini-flash-latest"});
+  $("setMsg").textContent="Saved ✓";
+};
+
+/* ---------- nicknames ---------- */
+function refreshNicks(){
+  var names=[],seen={};
+  load(KEY_H,[]).forEach(function(h){if(!seen[h.nick.toLowerCase()]){seen[h.nick.toLowerCase()]=1;names.push(h.nick)}});
+  var dl=$("nicks");dl.textContent="";
+  names.forEach(function(n){var o=document.createElement("option");o.value=n;dl.appendChild(o)});
+}
+$("nick").addEventListener("change",function(){
+  var n=$("nick").value.trim().toLowerCase();
+  var h=load(KEY_H,[]).filter(function(x){return x.nick.toLowerCase()===n})[0];
+  if(!h)return; var p=h.profile;
+  ["age","gender","height","weight","goal","level","location","diet","med","remarks"].forEach(function(k){
+    var m={age:"age",gender:"gender",height:"height_cm",weight:"weight_kg",goal:"goal",level:"experience",location:"location",diet:"food_preference",med:"medical_conditions",remarks:"remarks"}[k];
+    var v=p[m];if(v!=null&&v!=="None")$(k).value=v;
+  });
+});
+
+/* ---------- generate ---------- */
+function validate(){
+  if(!$("nick").value.trim())return "Please enter a nickname.";
+  var a=num("age"),h=num("height"),w=num("weight");
+  if(!(a>=14&&a<=90))return "Enter an age between 14 and 90.";
+  if(!(h>=120&&h<=230))return "Enter height in cm (120–230).";
+  if(!(w>=30&&w<=250))return "Enter weight in kg (30–250).";
+  if(!$("location").value.trim())return "Enter your location for region-specific food.";
+  return "";
+}
+function parseJSON(t){
+  var s=t.indexOf("{"),e=t.lastIndexOf("}");
+  if(s<0||e<0)throw new Error("The AI reply could not be read. Please try again.");
+  return JSON.parse(t.slice(s,e+1));
+}
+async function generate(){
+  $("err").textContent="";
+  var v=validate();if(v){$("err").textContent=v;return}
+  var set=load(KEY_S,{});
+  if(!set.key){$("err").textContent="Add your API key in Settings first.";return}
+  var h=num("height"),w=num("weight"),bmi=+(w/Math.pow(h/100,2)).toFixed(1);
+  var profile={age:num("age"),gender:$("gender").value,height_cm:h,weight_kg:w,bmi:bmi,goal:$("goal").value,
+    experience:$("level").value,location:$("location").value.trim(),food_preference:$("diet").value,
+    medical_conditions:$("med").value.trim()||"None",remarks:$("remarks").value.trim()||"None"};
+  var prompt="You are an experienced fitness coach and registered dietitian. Create a safe, practical, personalised plan for this person.\n\nPROFILE:\n"+JSON.stringify(profile)+
+"\n\nRULES:\n- Meals must use foods commonly available and culturally typical in the person's location, respecting food preference and allergies.\n- Give meal timings across the day (wake-up to bedtime).\n- Respect medical conditions and remarks (injuries, schedule, equipment). If a condition needs medical supervision, say so in precautions and keep advice conservative.\n- Never recommend crash diets or unsafe calorie levels (not below 1200 kcal for women or 1500 for men). If the goal is unsafe for their BMI (e.g. weight loss when underweight), gently adjust the plan and explain.\n- Provide a 7-day workout schedule including rest days.\n- Keep text concise.\n\nRespond ONLY with JSON in this exact shape:\n{\"summary\":\"2-3 sentence overview\",\"bmi_category\":\"string\",\"daily_calories\":number,\"protein_g\":number,\"carbs_g\":number,\"fat_g\":number,\"water_litres\":number,\"workout\":[{\"day\":\"Day 1 – Mon\",\"focus\":\"string\",\"duration_min\":number,\"exercises\":[{\"name\":\"string\",\"sets_reps\":\"string\",\"note\":\"short tip\"}]}],\"diet\":[{\"time\":\"6:30 AM\",\"meal\":\"Wake-up drink\",\"foods\":[\"item with quantity\"],\"kcal\":number}],\"local_tips\":[\"string\"],\"precautions\":[\"string\"]}";
+  var btn=$("go");btn.disabled=true;btn.textContent="Creating your plan… up to a minute";
+  var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort()},150000);
+  try{
+    var model=set.model||"gemini-flash-latest";
+    var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",signal:ctl.signal,
+      headers:{"content-type":"application/json","x-goog-api-key":set.key},
+      body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:16000,temperature:0.7}})});
+    var d=await r.json();
+    if(!r.ok)throw new Error((d&&d.error&&d.error.message)||("Request failed ("+r.status+")"));
+    var cand=(d.candidates||[])[0];
+    if(!cand||!cand.content)throw new Error("The AI returned no plan"+(d.promptFeedback&&d.promptFeedback.blockReason?" ("+d.promptFeedback.blockReason+")":"")+". Please try again.");
+    var text=(cand.content.parts||[]).map(function(c){return c.text||""}).join("");
+    var plan=parseJSON(text);
+    var rec={id:String(Date.now()),nick:$("nick").value.trim(),created:Date.now(),profile:profile,plan:plan};
+    var hist=load(KEY_H,[]);hist.unshift(rec);
+    if(!save(KEY_H,hist))throw new Error("Plan created but could not be saved (storage full).");
+    openPlan(rec,false);
+  }catch(e){
+    $("err").textContent=e.name==="AbortError"?"Timed out. Check your connection and try again.":(e.message||"Something went wrong.");
+  }
+  clearTimeout(timer);btn.disabled=false;btn.textContent="Generate my plan";
+}
+$("go").onclick=generate;
+
+/* ---------- result page ---------- */
+function openPlan(rec,hist){
+  current=rec;fromHistory=hist;tab="workout";renderResult();show("result");
+}
+function stat(box,v,l){var d=el("div",null,"stat");d.appendChild(el("b",v));d.appendChild(el("span",l));box.appendChild(d)}
+function renderResult(){
+  var rec=current,p=rec.plan,pr=rec.profile;
+  $("rmeta").textContent=rec.nick+" · "+pr.goal+" · "+fmtDate(rec.created)+" · "+pr.location;
+  var s=$("stats");s.textContent="";
+  stat(s,String(pr.bmi),"BMI"+(p.bmi_category?" ("+p.bmi_category+")":""));
+  stat(s,p.daily_calories+" kcal","Calories");
+  stat(s,p.water_litres+" L","Water");
+  stat(s,p.protein_g+" g","Protein");
+  stat(s,p.carbs_g+" g","Carbs");
+  stat(s,p.fat_g+" g","Fat");
+  $("summary").textContent=p.summary||"";
+  var t=$("tabs");t.textContent="";
+  [["workout","Workout"],["diet","Meals"],["tips","Tips"]].forEach(function(x){
+    var b=el("button",x[1]);b.className=tab===x[0]?"on":"";
+    b.onclick=function(){tab=x[0];renderResult()};t.appendChild(b)});
+  var pane=$("pane");pane.textContent="";
+  if(tab==="workout"){
+    pane.appendChild(el("h2","Weekly routine"));
+    (p.workout||[]).forEach(function(d){
+      pane.appendChild(el("h3",d.day+" – "+d.focus+(d.duration_min?" ("+d.duration_min+" min)":"")));
+      (d.exercises||[]).forEach(function(x){
+        var r=el("div",null,"row");r.appendChild(el("div",x.sets_reps,"time"));
+        var c=el("div");c.appendChild(el("div",x.name));if(x.note)c.appendChild(el("div",x.note,"muted"));
+        r.appendChild(c);pane.appendChild(r)})});
+  }else if(tab==="diet"){
+    pane.appendChild(el("h2","Daily meals & timings"));
+    (p.diet||[]).forEach(function(m){
+      var r=el("div",null,"row");r.appendChild(el("div",m.time,"time"));
+      var c=el("div");c.appendChild(el("div",m.meal+(m.kcal?" · ~"+m.kcal+" kcal":"")));
+      var u=el("ul");(m.foods||[]).forEach(function(f){u.appendChild(el("li",f))});c.appendChild(u);
+      r.appendChild(c);pane.appendChild(r)});
+  }else{
+    pane.appendChild(el("h2","Local food tips"));
+    var u1=el("ul");(p.local_tips||[]).forEach(function(x){u1.appendChild(el("li",x))});pane.appendChild(u1);
+    var h2=el("h2","Precautions");h2.style.marginTop="18px";pane.appendChild(h2);
+    var u2=el("ul");(p.precautions||[]).forEach(function(x){u2.appendChild(el("li",x))});pane.appendChild(u2);
+  }
+}
+
+/* ---------- history page ---------- */
+function renderHistory(){
+  var all=load(KEY_H,[]),f=$("hfilter"),prev=f.value||"__all";
+  var names=[],seen={};all.forEach(function(h){var k=h.nick.toLowerCase();if(!seen[k]){seen[k]=1;names.push(h.nick)}});
+  f.textContent="";
+  var o=document.createElement("option");o.value="__all";o.textContent="All nicknames";f.appendChild(o);
+  names.forEach(function(n){var x=document.createElement("option");x.value=n.toLowerCase();x.textContent=n;f.appendChild(x)});
+  f.value=seen[prev]||prev==="__all"?prev:"__all";
+  $("hfilterWrap").style.display=names.length>1?"block":"none";
+  var list=all.filter(function(h){return f.value==="__all"||h.nick.toLowerCase()===f.value});
+  var box=$("hlist");box.textContent="";
+  if(!list.length){box.appendChild(el("div","No saved plans yet. Generate one and it will appear here.","empty"));return}
+  list.forEach(function(rec){
+    var c=el("div",null,"card hitem");
+    var m=el("div",null,"main");
+    var top=el("div");top.appendChild(el("b",rec.nick));top.appendChild(document.createTextNode(" "));top.appendChild(el("span",rec.profile.goal,"badge"));
+    m.appendChild(top);
+    m.appendChild(el("div",fmtDate(rec.created)+" · "+rec.profile.weight_kg+" kg · "+rec.plan.daily_calories+" kcal","muted"));
+    c.appendChild(m);
+    c.onclick=function(){openPlan(rec,true)};
+    var d=el("button","🗑","del");
+    d.onclick=function(ev){ev.stopPropagation();
+      if(d.getAttribute("data-c")!=="1"){d.setAttribute("data-c","1");d.textContent="Delete?";setTimeout(function(){d.setAttribute("data-c","");d.textContent="🗑"},2500);return}
+      save(KEY_H,load(KEY_H,[]).filter(function(x){return x.id!==rec.id}));renderHistory()};
+    c.appendChild(d);box.appendChild(c);
+  });
+}
+$("hfilter").onchange=renderHistory;
+
+refreshNicks();
+})();
+</script>
+</body>
+</html>
